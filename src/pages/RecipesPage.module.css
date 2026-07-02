@@ -1,41 +1,4 @@
-/* ─── Group grid (Level 1) ───────────────────────────────────────────────── */
-
-.groupGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.groupCard {
-  display: grid;
-  gap: 6px;
-  justify-items: center;
-  padding: 24px 12px;
-  border: 1px solid #dfe7dc;
-  border-top: 3px solid;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 8px 24px rgba(32, 48, 38, 0.05);
-  color: #213128;
-  text-align: center;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
-}
-
-.groupCard:hover {
-  border-color: var(--page-accent);
-  box-shadow: 0 8px 24px rgba(32, 48, 38, 0.1);
-}
-
-.groupCard strong {
-  font-size: 1rem;
-}
-
-.groupCard span {
-  color: #667269;
-  font-size: 0.82rem;
-}
-
-/* ─── Level header (back + title) ────────────────────────────────────────── */
+/* ─── Level header (back button) ─────────────────────────────────────────── */
 
 .levelHeader {
   display: flex;
@@ -61,14 +24,7 @@
   color: var(--page-accent-strong);
 }
 
-.levelTitle {
-  margin: 0;
-  font-size: 1.1rem;
-  color: #17211b;
-  flex: 1;
-}
-
-/* ─── Recipe list (Level 2) ──────────────────────────────────────────────── */
+/* ─── Recipe list ────────────────────────────────────────────────────────── */
 
 .recipeList {
   display: grid;
@@ -101,7 +57,7 @@
   background: #fbfcfa;
 }
 
-/* ─── Recipe detail (Level 3) ────────────────────────────────────────────── */
+/* ─── Recipe detail ──────────────────────────────────────────────────────── */
 
 .recipeDetail {
   display: grid;
@@ -131,12 +87,4 @@
   grid-template-columns: 1fr 38px;
   gap: 8px;
   align-items: center;
-}
-
-/* ─── Responsive ─────────────────────────────────────────────────────────── */
-
-@media (max-width: 720px) {
-  .groupGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }

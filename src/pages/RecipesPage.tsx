@@ -1,17 +1,17 @@
-import { ArrowLeft, Coffee, Cookie, Plus, Soup, Trash2, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, Coffee, Cookie, Plus, Trash2, UtensilsCrossed } from "lucide-react";
 import React from "react";
 import { useEffect, useRef, useState } from "react";
+import { CollapsiblePanel } from "../components/CollapsiblePanel";
 import { PageStack } from "../components/PageStack";
 import type { Ingredient, Recipe, RecipeGroup } from "../types";
 import styles from "./RecipesPage.module.css";
 
-const recipeGroups: RecipeGroup[] = ["Закуска", "Снак", "Обяд", "Вечеря"];
+const recipeGroups: RecipeGroup[] = ["Закуска", "Снак", "Основни"];
 
 const groupConfig: Record<RecipeGroup, { icon: React.ReactNode; color: string }> = {
-  "Закуска": { icon: <Coffee size={24} />, color: "#f59e0b" },
-  "Снак": { icon: <Cookie size={24} />, color: "#10b981" },
-  "Обяд": { icon: <Soup size={24} />, color: "#3b82f6" },
-  "Вечеря": { icon: <UtensilsCrossed size={24} />, color: "#8b5cf6" },
+  "Закуска": { icon: <Coffee size={18} />, color: "#f59e0b" },
+  "Снак": { icon: <Cookie size={18} />, color: "#10b981" },
+  "Основни": { icon: <UtensilsCrossed size={18} />, color: "#3b82f6" },
 };
 
 interface RecipesPageProps {
@@ -39,7 +39,7 @@ export function RecipesPage({
   updateIngredient,
   removeIngredient,
 }: RecipesPageProps) {
-  const [activeGroup, setActiveGroup] = useState<RecipeGroup | null>(null);
+  const [openGroups, setOpenGroups] = useState<Partial<Record<RecipeGroup, boolean>>>({});
   const [activeRecipeId, setActiveRecipeId] = useState<string | null>(null);
   const [isNewRecipe, setIsNewRecipe] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -56,82 +56,65 @@ export function RecipesPage({
     }
   }, [isNewRecipe]);
 
-  function handleAddRecipe() {
-    if (!activeGroup) return;
-    const id = addRecipe(activeGroup);
+  function toggleGroup(group: RecipeGroup) {
+    setOpenGroups((s) => ({ ...s, [group]: !s[group] }));
+  }
+
+  function handleAddRecipe(group: RecipeGroup) {
+    const id = addRecipe(group);
     setActiveRecipeId(id);
     setIsNewRecipe(true);
   }
 
-  // Level 1: Group cards
-  if (!activeGroup) {
-    return (
-      <PageStack>
-        <div className={styles.groupGrid}>
-          {recipeGroups.map((group) => {
-            const count = recipes.filter((r) => r.group === group).length;
-            const { icon, color } = groupConfig[group];
-            return (
-              <button
-                key={group}
-                type="button"
-                className={styles.groupCard}
-                style={{ borderTopColor: color }}
-                onClick={() => setActiveGroup(group)}
-              >
-                <span style={{ color }}>{icon}</span>
-                <strong>{group}</strong>
-                <span>{count} {count === 1 ? "рецепта" : "рецепти"}</span>
-              </button>
-            );
-          })}
-        </div>
-      </PageStack>
-    );
-  }
-
-  // Level 2: Recipe list within group
+  // Level 1: Grouped recipe list (collapsible sections)
   if (!activeRecipeId) {
-    const groupRecipes = recipes.filter((r) => r.group === activeGroup);
     return (
       <PageStack>
-        <div className={styles.levelHeader}>
-          <button
-            type="button"
-            className={styles.backButton}
-            onClick={() => setActiveGroup(null)}
-          >
-            <ArrowLeft size={16} />
-            Назад
-          </button>
-          <h2 className={styles.levelTitle}>{activeGroup}</h2>
-          {isEditing && (
-            <button type="button" className="secondary-button" onClick={handleAddRecipe}>
-              <Plus size={16} />
-              Добави
-            </button>
-          )}
-        </div>
-        <div className={styles.recipeList}>
-          {groupRecipes.length === 0 ? (
-            <p className={styles.emptyText}>Няма рецепти в тази група.</p>
-          ) : null}
-          {groupRecipes.map((recipe) => (
-            <button
-              key={recipe.id}
-              type="button"
-              className={styles.recipeCard}
-              onClick={() => setActiveRecipeId(recipe.id)}
+        {recipeGroups.map((group) => {
+          const groupRecipes = recipes.filter((r) => r.group === group);
+          const { icon, color } = groupConfig[group];
+          return (
+            <CollapsiblePanel
+              key={group}
+              icon={<span style={{ color }}>{icon}</span>}
+              title={`${group} (${groupRecipes.length})`}
+              isOpen={!!openGroups[group]}
+              onToggle={() => toggleGroup(group)}
             >
-              {recipe.name}
-            </button>
-          ))}
-        </div>
+              {isEditing && (
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => handleAddRecipe(group)}
+                >
+                  <Plus size={16} />
+                  Добави
+                </button>
+              )}
+              {groupRecipes.length === 0 ? (
+                <p className={styles.emptyText}>Няма рецепти в тази група.</p>
+              ) : (
+                <div className={styles.recipeList}>
+                  {groupRecipes.map((recipe) => (
+                    <button
+                      key={recipe.id}
+                      type="button"
+                      className={styles.recipeCard}
+                      onClick={() => setActiveRecipeId(recipe.id)}
+                    >
+                      {recipe.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </CollapsiblePanel>
+          );
+        })}
       </PageStack>
     );
   }
 
-  // Level 3: Recipe detail
+  // Level 2: Recipe detail
   return (
     <PageStack>
       <div className={styles.levelHeader}>
@@ -141,7 +124,7 @@ export function RecipesPage({
           onClick={() => setActiveRecipeId(null)}
         >
           <ArrowLeft size={16} />
-          {activeGroup}
+          Назад
         </button>
       </div>
 
