@@ -20,7 +20,7 @@ const pages: { id: PageId; label: string; shortLabel: string; icon: ReactNode }[
   { id: "food", label: "План", shortLabel: "План", icon: <BookOpenText size={18} /> },
   { id: "regime", label: "Хранителен режим", shortLabel: "Режим", icon: <CalendarDays size={18} /> },
   { id: "shopping", label: "Списък пазаруване", shortLabel: "Пазар", icon: <ShoppingBasket size={18} /> },
-  { id: "recipes", label: "Библиотека", shortLabel: "Рецепти", icon: <ChefHat size={18} /> },
+  { id: "recipes", label: "Рецепти", shortLabel: "Рецепти", icon: <ChefHat size={18} /> },
   { id: "training", label: "Тренировъчен план", shortLabel: "Тренировки", icon: <Dumbbell size={18} /> },
   { id: "contacts", label: "Контакти", shortLabel: "Контакти", icon: <Phone size={18} /> },
 ];

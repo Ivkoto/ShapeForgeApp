@@ -36,6 +36,12 @@ interface DbRecipeMonth {
   user_id: string;
 }
 
+/** Legacy groups "Обяд"/"Вечеря" are merged into "Основни" (see 20260702 migration). */
+function normalizeGroupName(name: string): RecipeGroup {
+  if (name === "Обяд" || name === "Вечеря") return "Основни";
+  return name as RecipeGroup;
+}
+
 // ── Fetch all recipes data ───────────────────────────────────────────────────
 
 export interface RecipesData {
@@ -99,7 +105,7 @@ export async function fetchRecipesData(userId: string): Promise<RecipesData> {
   const groupIdToName = new Map<string, RecipeGroup>();
   const groupNameToId = new Map<string, string>();
   for (const g of groups) {
-    groupIdToName.set(g.id, g.name as RecipeGroup);
+    groupIdToName.set(g.id, normalizeGroupName(g.name));
     groupNameToId.set(g.name, g.id);
   }
 

@@ -91,7 +91,7 @@ export type Ingredient = {
   text: string;
 };
 
-export type RecipeGroup = "Закуска" | "Снак" | "Обяд" | "Вечеря";
+export type RecipeGroup = "Закуска" | "Снак" | "Основни";
 
 export type Recipe = {
   id: string;
