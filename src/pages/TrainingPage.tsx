@@ -5,21 +5,9 @@ import { ExerciseEditor } from "../components/ExerciseEditor";
 import { Field } from "../components/Field";
 import { PageStack } from "../components/PageStack";
 import { weekdays, workoutSectionTitles } from "../data";
-import type { AppState, Exercise, Weekday } from "../types";
+import type { AppState, Exercise, RegimePause, Weekday } from "../types";
+import { computeCurrentDay } from "../utils/regimeProgress";
 import styles from "./TrainingPage.module.css";
-
-function computeCurrentDay(startDate: string): Weekday {
-  if (!startDate) return "ДЕН 1";
-  const start = new Date(startDate);
-  const today = new Date();
-  start.setHours(0, 0, 0, 0);
-  today.setHours(0, 0, 0, 0);
-  const diffMs = today.getTime() - start.getTime();
-  if (diffMs < 0) return "ДЕН 1";
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  const dayIndex = diffDays % 7;
-  return weekdays[dayIndex];
-}
 
 interface TrainingPageProps {
   trainingGoal: AppState["trainingGoal"];
@@ -29,6 +17,7 @@ interface TrainingPageProps {
   absExercises: Exercise[];
   stretchingExercises: Exercise[];
   startDate: string;
+  regimePauses: RegimePause[];
   isEditing: boolean;
   updateTrainingGoalInfo: (info: string) => void;
   updateTrainingMeta: (patch: Partial<AppState["trainingMeta"]>) => void;
@@ -52,6 +41,7 @@ export function TrainingPage({
   absExercises,
   stretchingExercises,
   startDate,
+  regimePauses,
   isEditing,
   updateTrainingGoalInfo,
   updateTrainingMeta,
@@ -66,7 +56,7 @@ export function TrainingPage({
   addStretchingExercise,
   removeStretchingExercise,
 }: TrainingPageProps) {
-  const [activeDay, setActiveDay] = useState<Weekday>(() => computeCurrentDay(startDate));
+  const [activeDay, setActiveDay] = useState<Weekday>(() => computeCurrentDay(startDate, regimePauses));
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
 
   const activeWorkout = workouts.find((w) => w.day === activeDay) ?? workouts[0];

@@ -1,21 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { PageStack } from "../components/PageStack";
 import { mealSlots, weekdays } from "../data";
-import type { MealPlanMonth, MealSlot, Weekday } from "../types";
+import type { MealPlanMonth, MealSlot, RegimePause, Weekday } from "../types";
+import { computeCurrentDay } from "../utils/regimeProgress";
 import styles from "./RegimePage.module.css";
-
-function computeCurrentDay(startDate: string): Weekday {
-  if (!startDate) return "ДЕН 1";
-  const start = new Date(startDate);
-  const today = new Date();
-  start.setHours(0, 0, 0, 0);
-  today.setHours(0, 0, 0, 0);
-  const diffMs = today.getTime() - start.getTime();
-  if (diffMs < 0) return "ДЕН 1";
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  const dayIndex = diffDays % 7;
-  return weekdays[dayIndex];
-}
 
 interface RegimePageProps {
   mealPlanMonths: MealPlanMonth[];
@@ -24,6 +12,7 @@ interface RegimePageProps {
   updateMeal: (monthId: string, day: Weekday, meal: MealSlot, value: string) => void;
   isEditing: boolean;
   startDate: string;
+  regimePauses: RegimePause[];
 }
 
 export function RegimePage({
@@ -32,15 +21,16 @@ export function RegimePage({
   updateMeal,
   isEditing,
   startDate,
+  regimePauses,
 }: RegimePageProps) {
-  const [activeDay, setActiveDay] = useState<Weekday>(() => computeCurrentDay(startDate));
+  const [activeDay, setActiveDay] = useState<Weekday>(() => computeCurrentDay(startDate, regimePauses));
   const hasManuallySelectedDay = useRef(false);
 
-  // Auto-update activeDay when startDate loads/changes (but not after manual click)
+  // Auto-update activeDay when startDate/pauses load or change (but not after manual click)
   useEffect(() => {
     if (hasManuallySelectedDay.current) return;
-    setActiveDay(computeCurrentDay(startDate));
-  }, [startDate]);
+    setActiveDay(computeCurrentDay(startDate, regimePauses));
+  }, [startDate, regimePauses]);
 
   function handleDayClick(day: Weekday) {
     hasManuallySelectedDay.current = true;

@@ -221,6 +221,7 @@ export function AppShell({
           {activePage === "food" && (
             <FoodPage
               startDate={state.startDate}
+              regimePauses={state.regimePauses}
               dailyTargets={state.dailyTargets}
               supplements={state.supplements}
               advice={state.advice}
@@ -230,6 +231,9 @@ export function AppShell({
               bodyMeasurements={state.bodyMeasurements}
               isEditing={isEditingFood}
               updateStartDate={actions.updateStartDate}
+              addRegimePause={actions.addRegimePause}
+              updateRegimePause={actions.updateRegimePause}
+              removeRegimePause={actions.removeRegimePause}
               updateDailyTargets={actions.updateDailyTargets}
               updateSupplement={actions.updateSupplement}
               addSupplement={actions.addSupplement}
@@ -260,6 +264,7 @@ export function AppShell({
               updateMeal={actions.updateMeal}
               isEditing={isEditingRegime}
               startDate={state.startDate}
+              regimePauses={state.regimePauses}
             />
           )}
 
@@ -299,6 +304,7 @@ export function AppShell({
               absExercises={state.absExercises}
               stretchingExercises={state.stretchingExercises}
               startDate={state.startDate}
+              regimePauses={state.regimePauses}
               isEditing={isEditingTraining}
               updateTrainingGoalInfo={actions.updateTrainingGoalInfo}
               updateTrainingMeta={actions.updateTrainingMeta}

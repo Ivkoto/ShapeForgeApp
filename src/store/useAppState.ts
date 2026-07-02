@@ -11,6 +11,7 @@ import type {
   MealSlot,
   Recipe,
   RecipeGroup,
+  RegimePause,
   ShoppingCategory,
   ShoppingItem,
   Supplement,
@@ -158,6 +159,36 @@ export function useAppState() {
 
   function updateStartDate(date: string) {
     setState((s) => ({ ...s, startDate: date }));
+  }
+
+  function addRegimePause(id?: string) {
+    setState((s) => ({
+      ...s,
+      regimePauses: [
+        ...s.regimePauses,
+        {
+          id: id ?? crypto.randomUUID(),
+          startDate: new Date().toISOString().split("T")[0],
+          endDate: "",
+        },
+      ],
+    }));
+  }
+
+  function updateRegimePause(id: string, patch: Partial<RegimePause>) {
+    setState((s) => ({
+      ...s,
+      regimePauses: s.regimePauses.map((item) =>
+        item.id === id ? { ...item, ...patch } : item
+      ),
+    }));
+  }
+
+  function removeRegimePause(id: string) {
+    setState((s) => ({
+      ...s,
+      regimePauses: s.regimePauses.filter((item) => item.id !== id),
+    }));
   }
 
   function updateDailyTargets(patch: Partial<DailyTargets>) {
@@ -628,6 +659,9 @@ export function useAppState() {
     mergeState,
     // food
     updateStartDate,
+    addRegimePause,
+    updateRegimePause,
+    removeRegimePause,
     updateDailyTargets,
     updateSupplement,
     addSupplement,

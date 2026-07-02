@@ -27,6 +27,57 @@
   line-height: 1.4;
 }
 
+/* ─── Regime pauses ──────────────────────────────────────────────────────── */
+
+.pausesEditor {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pausesTitle {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #647067;
+  text-transform: uppercase;
+}
+
+.pauseRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr 38px;
+  gap: 8px;
+  align-items: end;
+}
+
+.pauseRow label {
+  display: grid;
+  gap: 4px;
+  color: #647067;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.pauseList {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: #536159;
+}
+
+.pauseActiveBadge {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
 /* ─── Daily targets ──────────────────────────────────────────────────────── */
 
 .targetSummary {
