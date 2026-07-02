@@ -163,8 +163,16 @@ export type BodyMeasurement = {
   bust: string;
 };
 
+export type RegimePause = {
+  id: string;
+  startDate: string;
+  /** Empty string = pause is still open (no end date yet). */
+  endDate: string;
+};
+
 export type AppState = {
   startDate: string;
+  regimePauses: RegimePause[];
   supplements: Supplement[];
   advice: AdviceItem[];
   diningOutItems: InfoCardItem[];

@@ -4,11 +4,13 @@ import { LineChart, Line, XAxis, YAxis, Legend, ResponsiveContainer } from "rech
 import { CollapsiblePanel } from "../components/CollapsiblePanel";
 import { MacroRow } from "../components/MacroRow";
 import { PageStack } from "../components/PageStack";
-import type { AdviceItem, BodyMeasurement, DailyTargets, InfoCardItem, Supplement } from "../types";
+import type { AdviceItem, BodyMeasurement, DailyTargets, InfoCardItem, RegimePause, Supplement } from "../types";
+import { isPauseActive } from "../utils/regimeProgress";
 import styles from "./FoodPage.module.css";
 
 interface FoodPageProps {
   startDate: string;
+  regimePauses: RegimePause[];
   dailyTargets: DailyTargets;
   supplements: Supplement[];
   advice: AdviceItem[];
@@ -18,6 +20,9 @@ interface FoodPageProps {
   bodyMeasurements: BodyMeasurement[];
   isEditing: boolean;
   updateStartDate: (date: string) => void;
+  addRegimePause: () => void;
+  updateRegimePause: (id: string, patch: Partial<RegimePause>) => void;
+  removeRegimePause: (id: string) => void;
   updateDailyTargets: (patch: Partial<DailyTargets>) => void;
   updateSupplement: (id: string, patch: Partial<Supplement>) => void;
   addSupplement: () => void;
@@ -41,6 +46,7 @@ interface FoodPageProps {
 
 export function FoodPage({
   startDate,
+  regimePauses,
   dailyTargets,
   supplements,
   advice,
@@ -50,6 +56,9 @@ export function FoodPage({
   bodyMeasurements,
   isEditing,
   updateStartDate,
+  addRegimePause,
+  updateRegimePause,
+  removeRegimePause,
   updateDailyTargets,
   updateSupplement,
   addSupplement,
@@ -104,6 +113,57 @@ export function FoodPage({
             )}
           </div>
         </div>
+        {isEditing ? (
+          <div className={styles.pausesEditor}>
+            <span className={styles.pausesTitle}>Паузи</span>
+            {regimePauses.map((pause) => (
+              <div key={pause.id} className={styles.pauseRow}>
+                <label>
+                  От
+                  <input
+                    type="date"
+                    value={pause.startDate}
+                    onChange={(e) => updateRegimePause(pause.id, { startDate: e.target.value })}
+                    aria-label="Начало на паузата"
+                  />
+                </label>
+                <label>
+                  До
+                  <input
+                    type="date"
+                    value={pause.endDate}
+                    min={pause.startDate || undefined}
+                    onChange={(e) => updateRegimePause(pause.id, { endDate: e.target.value })}
+                    aria-label="Край на паузата"
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="icon-button danger"
+                  onClick={() => removeRegimePause(pause.id)}
+                  aria-label="Изтрий пауза"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))}
+            <button type="button" className="secondary-button" onClick={addRegimePause}>
+              <Plus size={16} />
+              Добави пауза
+            </button>
+          </div>
+        ) : regimePauses.length > 0 ? (
+          <ul className={styles.pauseList}>
+            {regimePauses.map((pause) => (
+              <li key={pause.id}>
+                Пауза: {pause.startDate ? new Date(pause.startDate).toLocaleDateString("bg-BG") : "—"}
+                {" – "}
+                {pause.endDate ? new Date(pause.endDate).toLocaleDateString("bg-BG") : "…"}
+                {isPauseActive(pause) && <span className={styles.pauseActiveBadge}>активна</span>}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </section>
 
       <CollapsiblePanel

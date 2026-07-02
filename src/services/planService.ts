@@ -1,5 +1,5 @@
 import { supabase } from "../clients/supabase";
-import type { AdviceItem, BodyMeasurement, DailyTargets, InfoCardItem, Supplement } from "../types";
+import type { AdviceItem, BodyMeasurement, DailyTargets, InfoCardItem, RegimePause, Supplement } from "../types";
 
 function throwSupabaseError(context: string, error: { message: string; code?: string; details?: string | null; hint?: string | null }): never {
   console.error(context, error);
@@ -40,6 +40,13 @@ interface DbProfile {
   plan_start_date: string | null;
 }
 
+interface DbRegimePause {
+  id: string;
+  user_id: string;
+  start_date: string;
+  end_date: string | null;
+}
+
 // ── Conversion helpers ───────────────────────────────────────────────────────
 
 function dbTargetsToLocal(row: DbDailyTargets): DailyTargets {
@@ -68,20 +75,29 @@ function dbSupplementsToLocal(rows: DbSupplement[]): Supplement[] {
   }));
 }
 
+function dbPausesToLocal(rows: DbRegimePause[]): RegimePause[] {
+  return rows.map((row) => ({
+    id: row.id,
+    startDate: row.start_date ?? "",
+    endDate: row.end_date ?? "",
+  }));
+}
+
 // ── Fetch: profiles, daily_targets, supplements ─────────────────────────────
 
 export interface PlanData {
   planStartDate: string | null;
   dailyTargets: DailyTargets | null;
   supplements: Supplement[] | null;
+  regimePauses: RegimePause[] | null;
 }
 
 export async function fetchPlanData(userId: string): Promise<PlanData> {
   if (!supabase) {
-    return { planStartDate: null, dailyTargets: null, supplements: null };
+    return { planStartDate: null, dailyTargets: null, supplements: null, regimePauses: null };
   }
 
-  const [profileRes, targetsRes, supplementsRes] = await Promise.all([
+  const [profileRes, targetsRes, supplementsRes, pausesRes] = await Promise.all([
     supabase
       .from("profiles")
       .select("plan_start_date")
@@ -98,6 +114,12 @@ export async function fetchPlanData(userId: string): Promise<PlanData> {
       .eq("user_id", userId)
       .order("sort_order", { ascending: true })
       .returns<DbSupplement[]>(),
+    supabase
+      .from("regime_pauses")
+      .select("*")
+      .eq("user_id", userId)
+      .order("start_date", { ascending: true })
+      .returns<DbRegimePause[]>(),
   ]);
 
   if (profileRes.error) {
@@ -109,11 +131,15 @@ export async function fetchPlanData(userId: string): Promise<PlanData> {
   if (supplementsRes.error) {
     throwSupabaseError("Could not load supplements", supplementsRes.error);
   }
+  if (pausesRes.error) {
+    throwSupabaseError("Could not load regime pauses", pausesRes.error);
+  }
 
   return {
     planStartDate: profileRes.data?.plan_start_date ?? null,
     dailyTargets: targetsRes.data ? dbTargetsToLocal(targetsRes.data) : null,
     supplements: dbSupplementsToLocal(supplementsRes.data ?? []),
+    regimePauses: dbPausesToLocal(pausesRes.data ?? []),
   };
 }
 
@@ -130,6 +156,30 @@ export async function savePlanStartDate(
   await supabase
     .from("profiles")
     .upsert({ id: userId, plan_start_date: value });
+}
+
+// ── Save: regime pauses ──────────────────────────────────────────────────────
+
+export async function saveRegimePause(
+  userId: string,
+  pause: RegimePause,
+): Promise<void> {
+  if (!supabase) return;
+
+  await supabase.from("regime_pauses").upsert({
+    id: pause.id,
+    user_id: userId,
+    start_date: pause.startDate || new Date().toISOString().split("T")[0],
+    end_date: pause.endDate || null,
+  });
+}
+
+export async function deleteRegimePauseFromDb(
+  pauseId: string,
+): Promise<void> {
+  if (!supabase) return;
+
+  await supabase.from("regime_pauses").delete().eq("id", pauseId);
 }
 
 // ── Save: daily targets ──────────────────────────────────────────────────────

@@ -68,6 +68,7 @@ function workoutDay(day: Weekday, heading: string) {
 
 export const defaultState: AppState = {
   startDate: "",
+  regimePauses: [],
   supplements: [] as Supplement[],
   advice: [] as AdviceItem[],
   diningOutItems: [] as InfoCardItem[],

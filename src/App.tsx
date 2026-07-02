@@ -7,6 +7,8 @@ import { supabase, supabaseConfigError } from "./clients/supabase";
 import {
   fetchPlanData,
   savePlanStartDate,
+  saveRegimePause,
+  deleteRegimePauseFromDb,
   saveDailyTargets,
   saveSupplement,
   addSupplementToDb,
@@ -41,7 +43,8 @@ import {
 } from "./services/recipesService";
 import { fetchContacts, saveContacts } from "./services/contactsService";
 import { useAppState } from "./store/useAppState";
-import type { AdviceItem, AppState, BodyMeasurement, Contacts, DailyTargets, InfoCardItem, MealSlot, Recipe, RecipeGroup, ShoppingCategory, ShoppingItem, Supplement, Weekday } from "./types";
+import type { AdviceItem, AppState, BodyMeasurement, Contacts, DailyTargets, InfoCardItem, MealSlot, Recipe, RecipeGroup, RegimePause, ShoppingCategory, ShoppingItem, Supplement, Weekday } from "./types";
+import { currentMonthIndex } from "./utils/regimeProgress";
 
 const fallbackPage: PageId = "food";
 const fallbackMonthId = "month-1";
@@ -81,19 +84,6 @@ function getSafeMonthId(activeMonthId: string, monthIds: string[]) {
   }
 
   return monthIds[0] || fallbackMonthId;
-}
-
-function getFullMonthsSince(startDate: Date, currentDate: Date) {
-  let months =
-    (currentDate.getFullYear() - startDate.getFullYear()) * 12 +
-    currentDate.getMonth() -
-    startDate.getMonth();
-
-  if (currentDate.getDate() < startDate.getDate()) {
-    months -= 1;
-  }
-
-  return Math.max(months, 0);
 }
 
 function preloadInitialPageChunk() {
@@ -254,25 +244,14 @@ export function App() {
 
     hasAutoSelectedMonth.current = true;
 
-    const start = new Date(state.startDate);
-    const today = new Date();
-    start.setHours(0, 0, 0, 0);
-    today.setHours(0, 0, 0, 0);
-    const diffMs = today.getTime() - start.getTime();
-
-    if (diffMs < 0) {
-      // Before start date → select first month
-      setActiveMonthId(state.mealPlanMonths[0].id);
-      return;
-    }
-
+    // 30-day regime months, excluding paused days
     const monthIndex = Math.min(
-      getFullMonthsSince(start, today),
+      currentMonthIndex(state.startDate, state.regimePauses),
       state.mealPlanMonths.length - 1,
     );
 
     setActiveMonthId(state.mealPlanMonths[monthIndex].id);
-  }, [state.startDate, state.mealPlanMonths]);
+  }, [state.startDate, state.mealPlanMonths, state.regimePauses]);
 
   // ── Load Plan data from normalized tables ──────────────────────────────────
 
@@ -291,7 +270,8 @@ export function App() {
         const hasData =
           planData.planStartDate !== null ||
           planData.dailyTargets !== null ||
-          planData.supplements !== null;
+          planData.supplements !== null ||
+          planData.regimePauses !== null;
 
         if (!hasData) return;
 
@@ -300,6 +280,7 @@ export function App() {
           ...(planData.planStartDate !== null && { startDate: planData.planStartDate }),
           ...(planData.dailyTargets !== null && { dailyTargets: planData.dailyTargets }),
           ...(planData.supplements !== null && { supplements: planData.supplements }),
+          ...(planData.regimePauses !== null && { regimePauses: planData.regimePauses }),
         });
       } catch (error) {
         if (!cancelled) {
@@ -689,6 +670,32 @@ export function App() {
       actions.updateStartDate(date);
       if (session) {
         savePlanStartDate(session.user.id, date).catch(() => {});
+      }
+    },
+    addRegimePause: () => {
+      const newId = crypto.randomUUID();
+      actions.addRegimePause(newId);
+      if (session) {
+        saveRegimePause(session.user.id, {
+          id: newId,
+          startDate: new Date().toISOString().split("T")[0],
+          endDate: "",
+        }).catch(() => {});
+      }
+    },
+    updateRegimePause: (id: string, patch: Partial<RegimePause>) => {
+      actions.updateRegimePause(id, patch);
+      if (session) {
+        const existing = state.regimePauses.find((p) => p.id === id);
+        if (existing) {
+          saveRegimePause(session.user.id, { ...existing, ...patch }).catch(() => {});
+        }
+      }
+    },
+    removeRegimePause: (id: string) => {
+      actions.removeRegimePause(id);
+      if (session) {
+        deleteRegimePauseFromDb(id).catch(() => {});
       }
     },
     updateDailyTargets: (patch: Partial<DailyTargets>) => {
