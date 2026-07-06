@@ -1,7 +1,6 @@
 import type {
   AdviceItem,
   AppState,
-  Exercise,
   InfoCardItem,
   MealSlot,
   Supplement,
@@ -19,51 +18,6 @@ export const workoutSectionTitles: WorkoutSection["title"][] = ["Загрявк�
 
 export function createId(prefix: string) {
   return `${prefix}-${crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)}`;
-}
-
-function exercise(name: string, setsReps: string, notes = ""): Exercise {
-  return {
-    id: createId("exercise"),
-    name,
-    setsReps,
-    pictureUrl: "",
-    videoUrl: "",
-    notes,
-  };
-}
-
-function workoutDay(day: Weekday, heading: string) {
-  return {
-    day,
-    heading,
-    sections: [
-      {
-        id: createId("section"),
-        title: "Загрявка" as const,
-        exercises: [exercise("5 минути динамичен стречинг", "5 мин"), exercise("Класически клек", "3 x 20")],
-      },
-      {
-        id: createId("section"),
-        title: "Същинска част" as const,
-        exercises: [
-          exercise("Пулсиращи напади", "3 x 15 на крак"),
-          exercise("Степ ъп на стол/диван", "3 x 12"),
-          exercise("Едностранно гребане", "3 x 12 на ръка"),
-          exercise("Абдукторно разтваряне с ластик", "3 x 20"),
-        ],
-      },
-      {
-        id: createId("section"),
-        title: "Финал" as const,
-        exercises: [exercise("Коремни упражнения", "5 x 20")],
-      },
-      {
-        id: createId("section"),
-        title: "Охлаждане" as const,
-        exercises: [exercise("Статичен стречинг", "5 мин")],
-      },
-    ],
-  };
 }
 
 export const defaultState: AppState = {
@@ -93,32 +47,15 @@ export const defaultState: AppState = {
   shoppingLists: [],
   shoppingCategories: [],
   recipes: [],
+  // Training data is DB-driven (normalized Supabase tables) — no hardcoded fallback.
   trainingGoal: {
-    info:
-      "С този тренировъчен план си поставяме за цел да изчистим максимално подкожните мазнини, да повишим здравословното тегло и мускулната маса и да подобрим цялостната визия на тялото.",
-    bullets: [
-      "Редуциране на теглото",
-      "Забързване на метаболизма",
-      "Изчистване на задържана вода",
-      "Повишаване на енергия и тонус",
-      "Изгаряне на подкожни мазнини",
-      "Стягане и оформяне на проблемни зони",
-    ],
+    info: "",
+    bullets: [],
   },
-  trainingMeta: {
-    bmr: "1692 калории на ден",
-    specification: "Комбинация от силови и интервални тренировки",
-    forbiddenExercises: "",
-  },
-  trainingSpecifics: "Тук ще добавим спецификите в тренировките.",
-  trainingAdditions: [
-    "Преди всяка тренировка отделяй по 5 мин. за загрявка.",
-    "По време на тренировка консумирай минимум 500 мл. вода.",
-    "Всяка тренировка завършва със 100 коремни преси по избор.",
-    "Продължителност на тренировката: 60-90 минути.",
-    "Почивка между серии: 30-60 секунди.",
-    "Почивка между упражнения: 90-120 секунди.",
-  ],
+  trainingSpecifics: "",
+  forbiddenExercises: [],
+  trainingImportantAdditions: [],
+  trainingAdditions: [],
   exerciseUnderstanding: [
     {
       id: "understanding-aerobic",
@@ -139,18 +76,11 @@ export const defaultState: AppState = {
       sources: "Динамичен и статичен стречинг",
     },
   ],
-  weeklyTraining: [
-    { day: "ДЕН 1", focus: "Цяло тяло" },
-    { day: "ДЕН 2", focus: "Почивка" },
-    { day: "ДЕН 3", focus: "Цяло тяло / Дупе и бедра" },
-    { day: "ДЕН 4", focus: "Почивка" },
-    { day: "ДЕН 5", focus: "Цяло тяло / Горна част" },
-    { day: "ДЕН 6", focus: "Цяло тяло" },
-    { day: "ДЕН 7", focus: "Почивка" },
-  ],
-  workouts: weekdays.map((day) => workoutDay(day, `${day} тренировъчен план`)),
-  absExercises: [exercise("Коремни преси", "5 x 20"), exercise("Планк", "3 x 45 сек")],
-  stretchingExercises: [exercise("Статичен стречинг", "5 мин"), exercise("Разтягане за бедра и седалище", "5 мин")],
+  weeklyTraining: weekdays.map((day) => ({ day, focus: "" })),
+  workouts: [],
+  warmupExercises: [],
+  absExercises: [],
+  stretchingExercises: [],
   contacts: {
     trainerName: "",
     phone: "",
