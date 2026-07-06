@@ -42,8 +42,18 @@ import {
   deleteIngredientFromDb,
 } from "./services/recipesService";
 import { fetchContacts, saveContacts } from "./services/contactsService";
+import {
+  fetchTrainingData,
+  saveTrainingInfo,
+  replaceTrainingNotes,
+  saveWeeklyFocus,
+  saveWorkoutExercise,
+  saveGroupExercise,
+  deleteTrainingExerciseFromDb,
+} from "./services/trainingService";
+import type { ExerciseGroupKey } from "./services/trainingService";
 import { useAppState } from "./store/useAppState";
-import type { AdviceItem, AppState, BodyMeasurement, Contacts, DailyTargets, InfoCardItem, MealSlot, Recipe, RecipeGroup, RegimePause, ShoppingCategory, ShoppingItem, Supplement, Weekday } from "./types";
+import type { AdviceItem, AppState, BodyMeasurement, Contacts, DailyTargets, Exercise, InfoCardItem, MealSlot, Recipe, RecipeGroup, RegimePause, ShoppingCategory, ShoppingItem, Supplement, Weekday } from "./types";
 import { currentMonthIndex } from "./utils/regimeProgress";
 
 const fallbackPage: PageId = "food";
@@ -540,6 +550,54 @@ export function App() {
     };
   }, [authLoading, session?.user.id]);
 
+  // ── Load training data ─────────────────────────────────────────────────────
+
+  useEffect(() => {
+    if (authLoading || !session) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadTraining = async () => {
+      try {
+        const data = await fetchTrainingData(session.user.id);
+        if (cancelled || data === null) return;
+
+        const patch: Partial<AppState> = {
+          forbiddenExercises: data.forbiddenExercises,
+          trainingImportantAdditions: data.trainingImportantAdditions,
+          trainingAdditions: data.trainingAdditions,
+          workouts: data.workouts,
+          warmupExercises: data.warmupExercises,
+          absExercises: data.absExercises,
+          stretchingExercises: data.stretchingExercises,
+        };
+        if (data.trainingGoal !== null) {
+          patch.trainingGoal = data.trainingGoal;
+        }
+        if (data.trainingSpecifics !== null) {
+          patch.trainingSpecifics = data.trainingSpecifics;
+        }
+        if (data.weeklyTraining !== null) {
+          patch.weeklyTraining = data.weeklyTraining;
+        }
+
+        mergeState(patch);
+      } catch (error) {
+        if (!cancelled) {
+          setSyncError(formatSupabaseError("Could not load training data", getErrorMessage(error)));
+        }
+      }
+    };
+
+    void loadTraining();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, session?.user.id]);
+
 
   async function handleAuthSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -660,6 +718,36 @@ export function App() {
         </section>
       </div>
     );
+  }
+
+  // ── Training exercise group write-through helpers ─────────────────────────
+
+  function saveGroupExerciseThrough(group: ExerciseGroupKey, list: Exercise[], id: string, patch: Partial<Exercise>) {
+    if (!session) return;
+    const index = list.findIndex((e) => e.id === id);
+    if (index === -1) return;
+    saveGroupExercise(session.user.id, group, { ...list[index], ...patch }, index + 1).catch((error) => {
+      setSyncError(formatSupabaseError("Could not save exercise", getErrorMessage(error)));
+    });
+  }
+
+  function addGroupExerciseThrough(group: ExerciseGroupKey, list: Exercise[], id: string) {
+    if (!session) return;
+    saveGroupExercise(
+      session.user.id,
+      group,
+      { id, name: "", setsReps: "", pictureUrl: "", videoUrl: "", notes: "" },
+      list.length + 1,
+    ).catch((error) => {
+      setSyncError(formatSupabaseError("Could not add exercise", getErrorMessage(error)));
+    });
+  }
+
+  function removeGroupExerciseThrough(id: string) {
+    if (!session) return;
+    deleteTrainingExerciseFromDb(id).catch((error) => {
+      setSyncError(formatSupabaseError("Could not delete exercise", getErrorMessage(error)));
+    });
   }
 
   // ── Food action wrappers (local + Supabase normalized tables) ────────────
@@ -1057,6 +1145,130 @@ export function App() {
           setSyncError(formatSupabaseError("Could not delete ingredient", getErrorMessage(error)));
         });
       }
+    },
+    // ── Training ──────────────────────────────────────────────────────────
+    updateTrainingGoalInfo: (info: string) => {
+      actions.updateTrainingGoalInfo(info);
+      if (session) {
+        saveTrainingInfo(session.user.id, { goalInfo: info }).catch((error) => {
+          setSyncError(formatSupabaseError("Could not save training goal", getErrorMessage(error)));
+        });
+      }
+    },
+    updateTrainingSpecifics: (info: string) => {
+      actions.updateTrainingSpecifics(info);
+      if (session) {
+        saveTrainingInfo(session.user.id, { specifics: info }).catch((error) => {
+          setSyncError(formatSupabaseError("Could not save training specifics", getErrorMessage(error)));
+        });
+      }
+    },
+    updateForbiddenExercises: (items: string[]) => {
+      actions.updateForbiddenExercises(items);
+      if (session) {
+        replaceTrainingNotes(session.user.id, "forbidden", items).catch((error) => {
+          setSyncError(formatSupabaseError("Could not save forbidden exercises", getErrorMessage(error)));
+        });
+      }
+    },
+    updateTrainingImportantAdditions: (items: string[]) => {
+      actions.updateTrainingImportantAdditions(items);
+      if (session) {
+        replaceTrainingNotes(session.user.id, "important_addition", items).catch((error) => {
+          setSyncError(formatSupabaseError("Could not save training additions", getErrorMessage(error)));
+        });
+      }
+    },
+    updateTrainingAdditions: (items: string[]) => {
+      actions.updateTrainingAdditions(items);
+      if (session) {
+        replaceTrainingNotes(session.user.id, "additional_tip", items).catch((error) => {
+          setSyncError(formatSupabaseError("Could not save training tips", getErrorMessage(error)));
+        });
+      }
+    },
+    updateWeeklyFocus: (day: Weekday, focus: string) => {
+      actions.updateWeeklyFocus(day, focus);
+      if (session) {
+        saveWeeklyFocus(session.user.id, day, focus).catch((error) => {
+          setSyncError(formatSupabaseError("Could not save weekly focus", getErrorMessage(error)));
+        });
+      }
+    },
+    updateWorkoutExercise: (activeDay: Weekday, sectionId: string, exerciseId: string, patch: Partial<Exercise>) => {
+      actions.updateWorkoutExercise(activeDay, sectionId, exerciseId, patch);
+      if (session) {
+        const section = state.workouts.flatMap((w) => w.sections).find((s) => s.id === sectionId);
+        const index = section?.exercises.findIndex((e) => e.id === exerciseId) ?? -1;
+        if (section && index !== -1) {
+          saveWorkoutExercise(session.user.id, sectionId, { ...section.exercises[index], ...patch }, index + 1).catch((error) => {
+            setSyncError(formatSupabaseError("Could not save exercise", getErrorMessage(error)));
+          });
+        }
+      }
+    },
+    addWorkoutExercise: (activeDay: Weekday, sectionId: string) => {
+      const newId = crypto.randomUUID();
+      actions.addWorkoutExercise(activeDay, sectionId, newId);
+      if (session) {
+        const section = state.workouts.flatMap((w) => w.sections).find((s) => s.id === sectionId);
+        const sortOrder = (section?.exercises.length ?? 0) + 1;
+        saveWorkoutExercise(
+          session.user.id,
+          sectionId,
+          { id: newId, name: "Ново упражнение", setsReps: "", pictureUrl: "", videoUrl: "", notes: "" },
+          sortOrder,
+        ).catch((error) => {
+          setSyncError(formatSupabaseError("Could not add exercise", getErrorMessage(error)));
+        });
+      }
+    },
+    removeWorkoutExercise: (activeDay: Weekday, sectionId: string, exerciseId: string) => {
+      actions.removeWorkoutExercise(activeDay, sectionId, exerciseId);
+      if (session) {
+        deleteTrainingExerciseFromDb(exerciseId).catch((error) => {
+          setSyncError(formatSupabaseError("Could not delete exercise", getErrorMessage(error)));
+        });
+      }
+    },
+    updateWarmupExercise: (id: string, patch: Partial<Exercise>) => {
+      actions.updateWarmupExercise(id, patch);
+      saveGroupExerciseThrough("warmup", state.warmupExercises, id, patch);
+    },
+    addWarmupExercise: () => {
+      const newId = crypto.randomUUID();
+      actions.addWarmupExercise(newId);
+      addGroupExerciseThrough("warmup", state.warmupExercises, newId);
+    },
+    removeWarmupExercise: (id: string) => {
+      actions.removeWarmupExercise(id);
+      removeGroupExerciseThrough(id);
+    },
+    updateAbsExercise: (id: string, patch: Partial<Exercise>) => {
+      actions.updateAbsExercise(id, patch);
+      saveGroupExerciseThrough("abs", state.absExercises, id, patch);
+    },
+    addAbsExercise: () => {
+      const newId = crypto.randomUUID();
+      actions.addAbsExercise(newId);
+      addGroupExerciseThrough("abs", state.absExercises, newId);
+    },
+    removeAbsExercise: (id: string) => {
+      actions.removeAbsExercise(id);
+      removeGroupExerciseThrough(id);
+    },
+    updateStretchingExercise: (id: string, patch: Partial<Exercise>) => {
+      actions.updateStretchingExercise(id, patch);
+      saveGroupExerciseThrough("stretching", state.stretchingExercises, id, patch);
+    },
+    addStretchingExercise: () => {
+      const newId = crypto.randomUUID();
+      actions.addStretchingExercise(newId);
+      addGroupExerciseThrough("stretching", state.stretchingExercises, newId);
+    },
+    removeStretchingExercise: (id: string) => {
+      actions.removeStretchingExercise(id);
+      removeGroupExerciseThrough(id);
     },
     // ── Contacts ──────────────────────────────────────────────────────────
     updateContacts: (patch: Partial<Contacts>) => {

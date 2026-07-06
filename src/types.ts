@@ -107,12 +107,6 @@ export type TrainingGoal = {
   bullets: string[];
 };
 
-export type TrainingMeta = {
-  bmr: string;
-  specification: string;
-  forbiddenExercises: string;
-};
-
 export type WeeklyTrainingItem = {
   day: Weekday;
   focus: string;
@@ -134,8 +128,11 @@ export type WorkoutSection = {
 };
 
 export type WorkoutDay = {
+  id: string;
   day: Weekday;
   heading: string;
+  /** Non-empty = rest day ("ПОЧИВАЙ АКТИВНО"); rendered instead of sections. */
+  restNote: string;
   sections: WorkoutSection[];
 };
 
@@ -185,12 +182,14 @@ export type AppState = {
   shoppingCategories: ShoppingCategoryInfo[];
   recipes: Recipe[];
   trainingGoal: TrainingGoal;
-  trainingMeta: TrainingMeta;
   trainingSpecifics: string;
+  forbiddenExercises: string[];
+  trainingImportantAdditions: string[];
   trainingAdditions: string[];
   exerciseUnderstanding: MacroInfo[];
   weeklyTraining: WeeklyTrainingItem[];
   workouts: WorkoutDay[];
+  warmupExercises: Exercise[];
   absExercises: Exercise[];
   stretchingExercises: Exercise[];
   contacts: Contacts;

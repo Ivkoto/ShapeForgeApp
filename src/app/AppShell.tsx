@@ -298,20 +298,30 @@ export function AppShell({
           {activePage === "training" && (
             <TrainingPage
               trainingGoal={state.trainingGoal}
-              trainingMeta={state.trainingMeta}
+              trainingSpecifics={state.trainingSpecifics}
+              forbiddenExercises={state.forbiddenExercises}
+              trainingImportantAdditions={state.trainingImportantAdditions}
+              trainingAdditions={state.trainingAdditions}
               weeklyTraining={state.weeklyTraining}
               workouts={state.workouts}
+              warmupExercises={state.warmupExercises}
               absExercises={state.absExercises}
               stretchingExercises={state.stretchingExercises}
               startDate={state.startDate}
               regimePauses={state.regimePauses}
               isEditing={isEditingTraining}
               updateTrainingGoalInfo={actions.updateTrainingGoalInfo}
-              updateTrainingMeta={actions.updateTrainingMeta}
+              updateTrainingSpecifics={actions.updateTrainingSpecifics}
+              updateForbiddenExercises={actions.updateForbiddenExercises}
+              updateTrainingImportantAdditions={actions.updateTrainingImportantAdditions}
+              updateTrainingAdditions={actions.updateTrainingAdditions}
               updateWeeklyFocus={actions.updateWeeklyFocus}
               updateWorkoutExercise={actions.updateWorkoutExercise}
               addWorkoutExercise={actions.addWorkoutExercise}
               removeWorkoutExercise={actions.removeWorkoutExercise}
+              updateWarmupExercise={actions.updateWarmupExercise}
+              addWarmupExercise={actions.addWarmupExercise}
+              removeWarmupExercise={actions.removeWarmupExercise}
               updateAbsExercise={actions.updateAbsExercise}
               addAbsExercise={actions.addAbsExercise}
               removeAbsExercise={actions.removeAbsExercise}

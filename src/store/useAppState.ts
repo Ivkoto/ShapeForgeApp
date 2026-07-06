@@ -117,18 +117,43 @@ export function normalizeAppState(value: unknown): AppState {
   };
 }
 
+// Training data is DB-driven (normalized Supabase tables). These keys are
+// neither read from nor written to localStorage.
+const dbDrivenTrainingKeys = [
+  "trainingGoal",
+  "trainingSpecifics",
+  "forbiddenExercises",
+  "trainingImportantAdditions",
+  "trainingAdditions",
+  "weeklyTraining",
+  "workouts",
+  "warmupExercises",
+  "absExercises",
+  "stretchingExercises",
+] as const;
+
+function stripTrainingKeys(value: unknown): unknown {
+  if (!isRecord(value)) {
+    return value;
+  }
+  for (const key of dbDrivenTrainingKeys) {
+    delete value[key];
+  }
+  return value;
+}
+
 function loadState(): AppState {
   try {
     const saved = localStorage.getItem(storageKey);
-    return saved ? normalizeAppState(JSON.parse(saved)) : defaultState;
+    return saved ? normalizeAppState(stripTrainingKeys(JSON.parse(saved))) : defaultState;
   } catch {
     return defaultState;
   }
 }
 
-export function emptyExercise(): Exercise {
+export function emptyExercise(id?: string): Exercise {
   return {
-    id: createId("exercise"),
+    id: id ?? crypto.randomUUID(),
     name: "Ново упражнение",
     setsReps: "",
     pictureUrl: "",
@@ -152,7 +177,11 @@ export function useAppState() {
   const [state, setState] = useState<AppState>(loadState);
 
   useEffect(() => {
-    localStorage.setItem(storageKey, JSON.stringify(state));
+    const persisted: Record<string, unknown> = { ...state };
+    for (const key of dbDrivenTrainingKeys) {
+      delete persisted[key];
+    }
+    localStorage.setItem(storageKey, JSON.stringify(persisted));
   }, [state]);
 
   // ── Food ────────────────────────────────────────────────────────────────────
@@ -508,7 +537,7 @@ export function useAppState() {
     }));
   }
 
-  function addWorkoutExercise(activeDay: Weekday, sectionId: string) {
+  function addWorkoutExercise(activeDay: Weekday, sectionId: string, exerciseId?: string) {
     setState((s) => ({
       ...s,
       workouts: s.workouts.map((workout) =>
@@ -517,7 +546,7 @@ export function useAppState() {
               ...workout,
               sections: workout.sections.map((section) =>
                 section.id === sectionId
-                  ? { ...section, exercises: [...section.exercises, emptyExercise()] }
+                  ? { ...section, exercises: [...section.exercises, emptyExercise(exerciseId)] }
                   : section
               ),
             }
@@ -551,11 +580,41 @@ export function useAppState() {
     setState((s) => ({ ...s, trainingGoal: { ...s.trainingGoal, info } }));
   }
 
-  function updateTrainingMeta(patch: Partial<AppState["trainingMeta"]>) {
-    setState((s) => ({ ...s, trainingMeta: { ...s.trainingMeta, ...patch } }));
+  function updateTrainingSpecifics(info: string) {
+    setState((s) => ({ ...s, trainingSpecifics: info }));
   }
 
-  // ── Abs & Stretching ─────────────────────────────────────────────────────────
+  function updateForbiddenExercises(items: string[]) {
+    setState((s) => ({ ...s, forbiddenExercises: items }));
+  }
+
+  function updateTrainingImportantAdditions(items: string[]) {
+    setState((s) => ({ ...s, trainingImportantAdditions: items }));
+  }
+
+  function updateTrainingAdditions(items: string[]) {
+    setState((s) => ({ ...s, trainingAdditions: items }));
+  }
+
+  // ── Warmup, Abs & Stretching ─────────────────────────────────────────────────
+
+  function updateWarmupExercise(id: string, patch: Partial<Exercise>) {
+    setState((s) => ({
+      ...s,
+      warmupExercises: s.warmupExercises.map((e) => (e.id === id ? { ...e, ...patch } : e)),
+    }));
+  }
+
+  function addWarmupExercise(id?: string) {
+    setState((s) => ({
+      ...s,
+      warmupExercises: [...s.warmupExercises, { id: id ?? crypto.randomUUID(), name: "", setsReps: "", pictureUrl: "", videoUrl: "", notes: "" }],
+    }));
+  }
+
+  function removeWarmupExercise(id: string) {
+    setState((s) => ({ ...s, warmupExercises: s.warmupExercises.filter((e) => e.id !== id) }));
+  }
 
   function updateAbsExercise(id: string, patch: Partial<Exercise>) {
     setState((s) => ({
@@ -564,10 +623,10 @@ export function useAppState() {
     }));
   }
 
-  function addAbsExercise() {
+  function addAbsExercise(id?: string) {
     setState((s) => ({
       ...s,
-      absExercises: [...s.absExercises, { id: createId("exercise"), name: "", setsReps: "", pictureUrl: "", videoUrl: "", notes: "" }],
+      absExercises: [...s.absExercises, { id: id ?? crypto.randomUUID(), name: "", setsReps: "", pictureUrl: "", videoUrl: "", notes: "" }],
     }));
   }
 
@@ -582,10 +641,10 @@ export function useAppState() {
     }));
   }
 
-  function addStretchingExercise() {
+  function addStretchingExercise(id?: string) {
     setState((s) => ({
       ...s,
-      stretchingExercises: [...s.stretchingExercises, { id: createId("exercise"), name: "", setsReps: "", pictureUrl: "", videoUrl: "", notes: "" }],
+      stretchingExercises: [...s.stretchingExercises, { id: id ?? crypto.randomUUID(), name: "", setsReps: "", pictureUrl: "", videoUrl: "", notes: "" }],
     }));
   }
 
@@ -698,7 +757,13 @@ export function useAppState() {
     addWorkoutExercise,
     removeWorkoutExercise,
     updateTrainingGoalInfo,
-    updateTrainingMeta,
+    updateTrainingSpecifics,
+    updateForbiddenExercises,
+    updateTrainingImportantAdditions,
+    updateTrainingAdditions,
+    updateWarmupExercise,
+    addWarmupExercise,
+    removeWarmupExercise,
     updateAbsExercise,
     addAbsExercise,
     removeAbsExercise,

@@ -30,9 +30,33 @@
   white-space: pre-wrap;
 }
 
-.metaView {
-  display: grid;
+.exercisePhoto {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.videoLinks {
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+  margin-top: 6px;
+}
+
+.videoLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #14753a;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.videoLinks a:hover {
+  text-decoration: underline;
 }
 
 /* ─── Weekly program grid ────────────────────────────────────────────────── */
